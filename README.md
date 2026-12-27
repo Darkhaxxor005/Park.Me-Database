@@ -1,74 +1,346 @@
-# Park.Me — Smart Parking Management System
+# Park.Me
 
-**Park.Me** is a Java Swing desktop application backed by a **3NF relational MySQL/MariaDB database (XAMPP)** via **JDBC**. Originally developed as a university Java OOP & GUI project and upgraded with full relational database persistence, Park.Me manages role-based users, BRTA-style vehicle registration, automated slot allocation, real-time billing, record editing, and analytical SQL reporting.
+## Smart Parking Management System
 
----
-
-## Table of Contents
-
-1. [Features](#features)
-2. [Tech Stack](#tech-stack)
-3. [Project Structure](#project-structure)
-4. [Database Design (3NF)](#database-design-3nf)
-5. [Complete Setup Guide (Step-by-Step)](#complete-setup-guide-step-by-step)
-   - [Step 1: Prerequisites](#step-1-prerequisites)
-   - [Step 2: Start XAMPP & Import the Database](#step-2-start-xampp--import-the-database)
-   - [Step 3: Configure Database Connection (Optional)](#step-3-configure-database-connection-optional)
-   - [Step 4: Add MySQL Connector/J in IntelliJ IDEA](#step-4-add-mysql-connectorj-in-intellij-idea)
-   - [Step 5: Run the Application](#step-5-run-the-application)
-6. [Terminal Compilation & Execution](#terminal-compilation--execution)
-7. [Default Accounts & Pricing](#default-accounts--pricing)
-8. [Running Decision-Making SQL Queries](#running-decision-making-sql-queries)
-9. [Application Flows & Business Rules](#application-flows--business-rules)
-10. [Troubleshooting](#troubleshooting)
-11. [Group Members & Contributions](#group-members--contributions)
+Park.Me is a Java Swing desktop application developed as a university Java OOP, GUI, and Database Management project. Backed by a **3NF relational MySQL/MariaDB database (XAMPP)** via **JDBC**, the system provides a complete solution for managing users, vehicle entry and checkout, parking slots, parking fees, registration numbers, and parking records.
 
 ---
 
 ## Features
 
 ### Authentication & Database Connectivity
-- Strict **XAMPP MySQL startup verification**: displays a confirmation dialog when connected, or a clear diagnostic error dialog and exits if MySQL is stopped, the driver is missing, or the `park_me` database has not been imported.
-- Mid-session disconnect alerts if XAMPP MySQL stops while the app is running.
-- Role-based login (`ADMIN` and `USER`) with Enter-key support, separate menus, logout, and admin credential updates.
+- Strict **XAMPP MySQL startup verification**: confirms a live connection to the `park_me` database on launch, or displays a diagnostic error message and exits if MySQL is stopped, the JDBC driver is missing, or the database has not been imported
+- Mid-session disconnect alerts if XAMPP MySQL stops while the application is running
+- Admin and User login
+- Password-protected accounts
+- Separate Admin and User menus
+- Admin credential change
+- Logout functionality
+- Enter key support for login
 
-### User Management (Admin)
-- Create, edit, and delete operator accounts directly in MySQL (`users` table).
-- Prevents duplicate usernames and enforces password strength:
-  - Minimum 6 characters
-  - At least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character
+### User Management
+Administrators can:
+- Create new users
+- Edit existing users
+- Delete users
+- Validate usernames
+- Prevent duplicate usernames
+- Validate password strength
+
+Password strength requirements:
+- Minimum 6 characters
+- Uppercase letter
+- Lowercase letter
+- Number
+- Special character
 
 ### Vehicle Entry
-- Supports **Car**, **Truck**, **Bus**, and **Bike**.
-- Builds BRTA-format registration numbers from database-backed dropdowns (`registration_areas` — 71 areas, `registration_initials` — 32 initials) plus a 6-digit plate number (e.g., `DHAKA METRO GA 123456`).
-- Validates registration format, blocks duplicate active vehicles, allocates the first available slot, records entry timestamp, and displays an entry receipt.
+The system supports:
+- Car
+- Truck
+- Bus
+- Bike
 
-### Vehicle Checkout & Billing
-- Searches currently parked vehicles by registration number.
-- Calculates parking duration and final bill using category-specific basic and hourly rates (with 30-minute rounding: `remainingMinutes >= 30` rounds up by 1 hour).
-- Releases the occupied slot in `parking_slots`, marks the session `CHECKED_OUT` in `parking_records`, and provides a printable receipt.
+Registration numbers are created from:
+- Area
+- Initial
+- Six-digit number
 
-### Parking Slot & Fee Management (Admin)
-- View total, occupied, and available slots per vehicle category.
-- Increase or reduce slot capacity (with safe vehicle relocation and protection against shrinking below active occupancy).
-- Edit basic and hourly parking fees per category (`vehicle_types` table).
+Example:
 
-### Manage Data Table (Admin)
-- Displays all active and historical parking sessions in a `JTable`.
-- Exact registration search with cyclic repeat-match navigation, auto-scroll, and bold row highlighting.
-- Inline record editing (`Update Selected`) with spinner-based date/time picker and strict checked-in vs. checked-out lock rules.
-- `Clear Unparked` (removes only checked-out history) and `Clear All` (releases active slots before clearing all records).
+```text
+DHAKA METRO GA 123456
+```
+
+The entry system:
+1. Validates the registration number.
+2. Checks whether the vehicle is already parked.
+3. Finds the first available parking slot.
+4. Assigns the slot.
+5. Records the entry time.
+6. Saves the parking record to MySQL.
+7. Displays an entry receipt.
+
+### Vehicle Checkout
+Users can search for currently parked vehicles using the registration number.
+
+The checkout system:
+- Finds the active parking record
+- Shows vehicle information
+- Calculates parking duration
+- Calculates the parking fee
+- Shows a checkout preview
+- Releases the allocated parking slot
+- Records the checkout time
+- Stores the final bill in MySQL
+- Provides a printable receipt
+
+### Parking Slot Management
+Parking slots are managed separately for every vehicle type.
+
+Default capacities:
+
+```text
+Car   : 20
+Truck : 35
+Bus   : 25
+Bike  : 10
+```
+
+Slot examples:
+
+```text
+Car   : C1, C2, C3, ...
+Truck : T1, T2, T3, ...
+Bus   : BU1, BU2, BU3, ...
+Bike  : B1, B2, B3, ...
+```
+
+Administrators can:
+- View parking slots
+- View occupied slots
+- View available slots
+- Increase capacity
+- Reduce capacity
+- Relocate vehicles when capacity is reduced
+
+The application prevents reducing a vehicle category below its current number of occupied slots.
+
+### Parking Fee Management
+Administrators can edit:
+- Basic parking fee
+- Hourly parking fee
+
+Fees are maintained separately for Car, Truck, Bus, and Bike in the `vehicle_types` table.
+
+### Registration Management
+Registration numbers use:
+
+```text
+Area + Initial + Six-digit Number
+```
+
+Available areas (71 BRTA districts/metro zones) and initials (32 series codes) are loaded directly from the MySQL tables:
+
+```text
+registration_areas
+registration_initials
+```
+
+These tables can be updated in phpMyAdmin to add or modify available registration options.
+
+### Manage Data Table
+Administrators can view all parking records in a `JTable`.
+
+Columns:
+
+| Vehicle Type | Registration | In Time | Out Time | Allocated Slot | Bill |
+|---|---|---|---|---|---|
+
+Functions include:
+- Exact registration search
+- Repeated search for duplicate historical records
+- Automatic scrolling to the matched row
+- Bold highlighting of the matched row
+- Update Selected
+- Clear All
+- Clear Unparked
 
 ---
 
-## Tech Stack
+## Record Update Rules
 
-- **Language:** Java (JDK 11+)
-- **GUI Framework:** Java Swing (`JFrame`, `JPanel`, `JTable`, `JOptionPane`, etc.)
-- **Database:** MySQL / MariaDB via **XAMPP**
-- **Connectivity:** JDBC (`mysql-connector-j`)
-- **Database Administration:** phpMyAdmin
-- **IDE:** IntelliJ IDEA
+### Checked-in vehicle
+
+A vehicle is considered checked in when:
+
+```text
+Out Time = --
+```
+
+For a checked-in vehicle:
+
+| Field | Status |
+|---|---|
+| Vehicle Type | Editable |
+| Registration | Editable |
+| In Time | Editable |
+| Out Time | Locked |
+| Allocated Slot | Editable |
+| Bill | Locked |
+
+If the vehicle type, registration, or allocated slot changes, the live parking-slot information in MySQL is updated accordingly.
+
+### Checked-out vehicle
+
+A vehicle is considered checked out when it has an actual Out Time.
+
+For a checked-out vehicle:
+
+| Field | Status |
+|---|---|
+| Vehicle Type | Editable |
+| Registration | Editable |
+| In Time | Editable |
+| Out Time | Editable |
+| Allocated Slot | Locked |
+| Bill | Editable |
+
+The allocated slot remains locked because the vehicle is no longer occupying a parking slot.
+
+---
+
+## Date and Time Editing
+
+The update window uses a popup for date and time editing.
+
+Date controls:
+- Day
+- Month
+- Year
+
+Time controls:
+- Hour
+- Minute
+- Second
+
+Each value can be changed using up/down spinner controls.
+
+The selected date is validated before it is accepted.
+
+---
+
+## Search Behavior
+
+Manage Data Table uses an exact registration-number search.
+
+If the same registration appears in multiple records, pressing `Find` repeatedly moves through the matching rows.
+
+Example:
+
+```text
+Find #1 -> First matching record
+Find #2 -> Second matching record
+Find #3 -> Third matching record
+Find #4 -> Back to first matching record
+```
+
+Each matching row is:
+- Selected
+- Scrolled into view
+- Highlighted in bold
+
+Changing the registration search resets the search cycle.
+
+---
+
+## Clear Operations
+
+### Clear All
+
+`Clear All` removes all parking records after confirmation.
+
+For vehicles that are still parked, their occupied parking slots are released before the records are removed.
+
+### Clear Unparked
+
+`Clear Unparked` removes only records that have already been checked out.
+
+A record is considered unparked when:
+
+```text
+Out Time != --
+```
+
+Currently parked vehicles remain unchanged.
+
+---
+
+## Validation
+
+The application validates data before saving.
+
+Examples include:
+- Required input validation
+- Six-digit registration validation
+- Duplicate active vehicle validation
+- Username validation
+- Password strength validation
+- Parking capacity validation
+- Whole-number bill validation
+- Valid date and time
+- Out Time cannot be before In Time
+
+Invalid input is reported through Swing warning dialogs.
+
+---
+
+## Project Architecture
+
+The application follows a layered separation of responsibilities:
+
+```text
+Model
+   |
+   v
+Manager  <--->  XAMPP MySQL Database (park_me via JDBC)
+   |
+   v
+UI Panel
+   |
+   v
+Main
+```
+
+### Model
+
+Model classes represent the application's data:
+
+```text
+User.java
+ParkingSlot.java
+ParkingFee.java
+ParkingRecord.java
+```
+
+### Manager
+
+Manager classes handle application data, MySQL persistence, and business operations:
+
+```text
+DataStorage.java
+UserManager.java
+ParkingManager.java
+CashManager.java
+PasswordValidator.java
+RegistrationDataManager.java
+ParkingRecordManager.java
+```
+
+### UI
+
+UI classes create the Swing interface and respond to user actions:
+
+```text
+LoginPanel.java
+AdminMainMenu.java
+CreateUserPanel.java
+UserManagementPanel.java
+EditUserPanel.java
+ParkingSlotPanel.java
+CashValuePanel.java
+ChangeAdminCredentialsPanel.java
+RegistrationPanel.java
+UserMainMenu.java
+EntryPanel.java
+OutPanel.java
+ManageDataTablePanel.java
+UpdateParkingRecordPanel.java
+```
+
+### Main
+
+`Main.java` is the application entry point.
 
 ---
 
@@ -76,27 +348,31 @@
 
 ```text
 Park.Me/
+|
 ├── src/
 │   └── smartparking/
+│       |
 │       ├── main/
 │       │   └── Main.java
+│       |
 │       ├── model/
 │       │   ├── User.java
 │       │   ├── ParkingSlot.java
 │       │   ├── ParkingFee.java
 │       │   └── ParkingRecord.java
+│       |
 │       ├── manager/
-│       │   ├── DataStorage.java             # JDBC MySQL persistence & connection checks
-│       │   ├── RegistrationDataManager.java # Loads BRTA areas & initials from MySQL
+│       │   ├── DataStorage.java
 │       │   ├── UserManager.java
 │       │   ├── ParkingManager.java
 │       │   ├── CashManager.java
 │       │   ├── PasswordValidator.java
+│       │   ├── RegistrationDataManager.java
 │       │   └── ParkingRecordManager.java
+│       |
 │       └── ui/
 │           ├── LoginPanel.java
 │           ├── AdminMainMenu.java
-│           ├── UserMainMenu.java
 │           ├── CreateUserPanel.java
 │           ├── UserManagementPanel.java
 │           ├── EditUserPanel.java
@@ -104,77 +380,89 @@ Park.Me/
 │           ├── CashValuePanel.java
 │           ├── ChangeAdminCredentialsPanel.java
 │           ├── RegistrationPanel.java
+│           ├── UserMainMenu.java
 │           ├── EntryPanel.java
 │           ├── OutPanel.java
 │           ├── ManageDataTablePanel.java
 │           └── UpdateParkingRecordPanel.java
+|
 ├── database/
-│   ├── park_me_database.sql                 # 3NF schema, constraints, seed data & views
+│   └── park_me_database.sql
+|
 ├── lib/
-│   └── mysql-connector-j-*.jar              # MySQL JDBC Driver
-├── .gitignore
-└── README.md
+│   └── mysql-connector-j-*.jar
+|
+├── README.md
+└── .gitignore
 ```
 
-> **Note:** Local `.txt` file storage (`data/`) has been completely removed. All application data is stored exclusively in the `park_me` MySQL database.
+---
+
+## Technologies Used
+
+- Java (JDK 11+)
+- Java Swing (`JFrame`, `JPanel`, `JLabel`, `JTextField`, `JPasswordField`, `JButton`, `JRadioButton`, `ButtonGroup`, `JComboBox`, `JTable`, `JScrollPane`, `JOptionPane`, Layout Managers)
+- Object-Oriented Programming (Encapsulation, Inheritance, Method Overriding, Constructors, ArrayList)
+- Java Date and Time API (`java.time`)
+- MySQL / MariaDB (via XAMPP)
+- JDBC (`mysql-connector-j`)
+- phpMyAdmin
 
 ---
 
-## Database Design (3NF)
+## Database Storage (3NF Schema)
 
-The database (`park_me`) is normalized to **Third Normal Form (3NF)** with primary keys, foreign keys, `UNIQUE` constraints, `CHECK` constraints, and indexes.
+Park.Me stores all application data exclusively in the **`park_me`** MySQL database (local `.txt` file storage has been removed). The schema in `database/park_me_database.sql` is normalized to **Third Normal Form (3NF)** with primary keys, foreign keys, `UNIQUE` constraints, `CHECK` constraints, and indexes.
 
-### Tables (7)
+### Tables
 
 | Table | Purpose |
-| :--- | :--- |
-| `users` | Stores `ADMIN` and `USER` (operator) accounts with unique usernames. |
-| `vehicle_types` | Master table for vehicle categories (`Car`, `Truck`, `Bus`, `Bike`), slot prefixes, capacities, basic fees, and hourly fees. |
-| `registration_areas` | Normalized lookup table containing all 71 BRTA district/metro areas. |
-| `registration_initials` | Normalized lookup table containing all 32 BRTA vehicle series initials. |
-| `vehicles` | Unique vehicle registry linking `area_id`, `initial_id`, 6-digit `plate_number`, and `vehicle_type_id`. |
+|---|---|
+| `users` | Stores `ADMIN` and `USER` accounts with unique usernames. |
+| `vehicle_types` | Master table for categories (`Car`, `Truck`, `Bus`, `Bike`), slot prefixes, capacities, basic fees, and hourly fees. |
+| `registration_areas` | Lookup table containing all 71 BRTA district/metro areas. |
+| `registration_initials` | Lookup table containing all 32 BRTA vehicle series initials. |
+| `vehicles` | Normalized registry of unique vehicles linked to area, initial, 6-digit plate number, and vehicle type. |
 | `parking_slots` | Physical slot inventory (90 default slots: `C1–C20`, `T1–T35`, `BU1–BU25`, `B1–B10`) tracking live occupancy and `current_vehicle_id`. |
-| `parking_records` | Transaction history storing `in_time`, `out_time`, `slot_id`, `bill`, and `status` (`PARKED` / `CHECKED_OUT`). |
+| `parking_records` | Entry/checkout transaction history storing `in_time`, `out_time`, `slot_id`, `bill`, and `status` (`PARKED` / `CHECKED_OUT`). |
 
-### Reporting Views (3)
+### Database Views
 
 | View | Purpose |
-| :--- | :--- |
+|---|---|
 | `v_active_parking` | Lists all currently parked vehicles with slot, category, entry time, and elapsed minutes. |
-| `v_slot_utilization` | Shows live total, occupied, available slots, and occupancy percentage per vehicle category. |
-| `v_revenue_by_vehicle_type` | Aggregates total checkouts, revenue, average bill, and average stay per vehicle category. |
+| `v_slot_utilization` | Shows total, occupied, available slots, and occupancy percentage per vehicle category. |
+| `v_revenue_by_vehicle_type` | Summarizes total checkouts, revenue, average bill, and average stay per vehicle category. |
 
 ---
 
-## Complete Setup Guide (Step-by-Step)
+## Database Setup & Running in IntelliJ IDEA
 
-### Step 1: Prerequisites
+### Prerequisites
 
 Install the following before running the project:
-1. **Java JDK 11 or higher** (e.g., OpenJDK 17 / 21)
-2. **IntelliJ IDEA** (Community or Ultimate Edition)
-3. **XAMPP** (for Apache + MySQL/MariaDB + phpMyAdmin) — [apachefriends.org](https://www.apachefriends.org/)
-4. **MySQL Connector/J (Platform Independent ZIP/JAR)** — [dev.mysql.com/downloads/connector/j](https://dev.mysql.com/downloads/connector/j/)
+1. **Java JDK 11 or higher**
+2. **IntelliJ IDEA**
+3. **XAMPP** (Apache + MySQL/MariaDB + phpMyAdmin) — [apachefriends.org](https://www.apachefriends.org/)
+4. **MySQL Connector/J** (Platform Independent ZIP/JAR) — [dev.mysql.com/downloads/connector/j](https://dev.mysql.com/downloads/connector/j/)
 
----
+### Step 1: Start XAMPP and Import the Database
 
-### Step 2: Start XAMPP & Import the Database
-
-1. Open **XAMPP Control Panel** and click **Start** on both **Apache** and **MySQL** (ensure MySQL runs on default port `3306`).
+1. Open **XAMPP Control Panel** and start **Apache** and **MySQL** (default port `3306`).
 2. Open your browser and go to:
-   ```text
-   http://localhost/phpmyadmin
-   ```
-3. Click the **Import** tab in the top navigation bar.
+
+```text
+http://localhost/phpmyadmin
+```
+
+3. Click the **Import** tab at the top.
 4. Click **Choose File** and select `database/park_me_database.sql`.
-5. Scroll to the bottom and click **Import** (or **Go**).
-6. Verify that the **`park_me`** database appears in the left sidebar with **7 tables**, **3 views**, 71 BRTA areas, 32 initials, 90 parking slots, and preloaded sample records.
+5. Click **Import** (or **Go**) at the bottom.
+6. Confirm that the **`park_me`** database appears in the left sidebar with all 7 tables, 3 views, BRTA lookups, 90 parking slots, and sample data.
 
----
+### Step 2: Check Database Configuration (Optional)
 
-### Step 3: Configure Database Connection (Optional)
-
-`src/smartparking/manager/DataStorage.java` is preconfigured for default XAMPP installations:
+`src/smartparking/manager/DataStorage.java` is preconfigured for default XAMPP settings:
 
 ```java
 private static final String DB_URL =
@@ -187,35 +475,63 @@ private static final String DB_USER = "root";
 private static final String DB_PASSWORD = "";
 ```
 
-If your MySQL server uses a different port (e.g., `3307`) or has a password set for `root`, update `DB_URL`, `DB_USER`, and `DB_PASSWORD` accordingly.
+If your MySQL server uses a different port or has a password set for `root`, update these constants before running.
 
----
+### Step 3: Add MySQL Connector/J in IntelliJ IDEA
 
-### Step 4: Add MySQL Connector/J in IntelliJ IDEA
-
-1. Download **MySQL Connector/J** (select **Platform Independent** -> **ZIP Archive**), extract it, and copy `mysql-connector-j-*.jar` into the `lib/` folder inside your `Park.Me` project.
-2. Open the `Park.Me` project in **IntelliJ IDEA**.
+1. Download **MySQL Connector/J** (**Platform Independent** -> **ZIP Archive**), extract it, and copy `mysql-connector-j-*.jar` into the `lib/` folder inside your `Park.Me` project.
+2. Open the `Park.Me` project folder in **IntelliJ IDEA** and ensure a Java JDK is configured.
 3. Go to **File -> Project Structure** (`Ctrl + Alt + Shift + S`).
-4. Select **Modules** -> choose your project module -> open the **Dependencies** tab.
+4. Go to **Modules** -> select your project module -> click the **Dependencies** tab.
 5. Click **`+` -> JARs or Directories...** and select `lib/mysql-connector-j-*.jar`.
-6. Ensure its checkbox is ticked, then click **Apply -> OK**.
+6. Check its box and click **Apply -> OK**.
+
+### Step 4: Run the Project
+
+1. Make sure **MySQL** is running in XAMPP.
+2. Open:
+
+```text
+src/smartparking/main/Main.java
+```
+
+3. Right-click `Main.java` and select:
+
+```text
+Run 'Main.main()'
+```
+
+4. A confirmation dialog (`Connected to XAMPP MySQL database (park_me) successfully!`) will appear, followed by the Park.Me login window.
 
 ---
 
-### Step 5: Run the Application
+## First Run & Default Accounts
 
-1. Confirm **MySQL** is running in XAMPP.
-2. Open `src/smartparking/main/Main.java`.
-3. Right-click inside the editor and select **Run 'Main.main()'**.
-4. A popup stating **"Connected to XAMPP MySQL database (park_me) successfully!"** will appear, followed by the **Park.Me Login** window.
+After importing `database/park_me_database.sql`, the following accounts are available:
+
+| Role | Username | Password |
+|---|---|---|
+| **Admin** | `admin` | `admin` |
+| **User (Operator)** | `operator1` | `Pass@123` |
+| **User (Operator)** | `operator2` | `Park@456` |
+
+After logging in as Admin, you can change the administrator credentials from:
+
+```text
+Admin Main Menu
+    |
+    v
+Change Admin Credentials
+```
 
 ---
 
-## Terminal Compilation & Execution
+## Terminal Compilation
 
-To compile and run from a terminal (replace `mysql-connector-j-8.4.0.jar` with your exact JAR filename):
+From the project root, create an output directory and compile all source files (replace `mysql-connector-j-8.4.0.jar` with your exact JAR filename in `lib/`):
 
-**Windows (PowerShell / CMD):**
+**Windows (CMD / PowerShell):**
+
 ```bash
 mkdir out
 dir /s /B src\*.java > sources.txt
@@ -223,105 +539,194 @@ javac -d out @sources.txt
 java -cp "out;lib/mysql-connector-j-8.4.0.jar" smartparking.main.Main
 ```
 
-**macOS / Linux / Git Bash:**
+**Git Bash / macOS / Linux:**
+
 ```bash
 mkdir -p out
 javac -d out $(find src -name "*.java")
 java -cp "out:lib/mysql-connector-j-8.4.0.jar" smartparking.main.Main
 ```
 
+For IntelliJ IDEA, running `Main.java` is the simplest method.
+
 ---
 
-## Default Accounts & Pricing
+## Application Flow
 
-### Default Accounts (Seeded in `users`)
+### Admin Flow
 
-| Role | Username | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin` | `admin` |
-| **Operator (User)** | `operator1` | `Pass@123` |
-| **Operator (User)** | `operator2` | `Park@456` |
+```text
+Login
+  |
+  v
+Admin Main Menu
+  |
+  +--> Create New User
+  |
+  +--> Delete / Edit User
+  |
+  +--> Manage Data Table
+  |
+  +--> Manage Parking Slot
+  |
+  +--> Edit Cash Values
+  |
+  +--> Change Admin Credentials
+  |
+  +--> Logout
+```
 
-### Default Capacities & Fees (Seeded in `vehicle_types`)
+### User Flow
+
+```text
+Login
+  |
+  v
+User Main Menu
+  |
+  +--> Entry
+  |
+  +--> Out
+  |
+  +--> Logout
+```
+
+---
+
+## Vehicle Entry Flow
+
+```text
+Select Vehicle Type
+        |
+        v
+Select Area
+        |
+        v
+Select Initial
+        |
+        v
+Enter Six-digit Number
+        |
+        v
+Validate Registration
+        |
+        v
+Check Active Parking Record
+        |
+        v
+Find Available Parking Slot
+        |
+        v
+Occupy Slot
+        |
+        v
+Create Parking Record
+        |
+        v
+Save to MySQL
+```
+
+---
+
+## Vehicle Checkout Flow
+
+```text
+Enter Registration
+        |
+        v
+Find Active Record
+        |
+        v
+Calculate Parking Duration
+        |
+        v
+Calculate Parking Fee
+        |
+        v
+Show Checkout Preview
+        |
+        v
+Print / Confirm Checkout
+        |
+        v
+Release Parking Slot
+        |
+        v
+Update Parking Record
+        |
+        v
+Save to MySQL
+```
+
+---
+
+## Billing
+
+Every vehicle type has a basic fee and an hourly fee:
 
 | Vehicle Type | Slot Prefix | Default Capacity | Basic Fee | Fee / Hour |
-| :--- | :--- | :---: | :---: | :---: |
-| **Car** | `C` (`C1–C20`) | 20 | 10 | 15 |
-| **Truck** | `T` (`T1–T35`) | 35 | 20 | 30 |
-| **Bus** | `BU` (`BU1–BU25`) | 25 | 25 | 20 |
-| **Bike** | `B` (`B1–B10`) | 10 | 5 | 10 |
+|---|---|---|---|---|
+| **Car** | `C` | 20 | 10 | 15 |
+| **Truck** | `T` | 35 | 20 | 30 |
+| **Bus** | `BU` | 25 | 25 | 20 |
+| **Bike** | `B` | 10 | 5 | 10 |
 
----
+The checkout process calculates parking duration using the recorded entry time and checkout time (remaining minutes `>= 30` round up to the next hour) and applies the configured vehicle-type fees to calculate the final bill.
 
-## Running Decision-Making SQL Queries
+Administrators can change the fee values through:
 
-`database/decision_making_queries.sql` contains **10 analytical SQL queries** designed for business intelligence and project demonstrations:
-
-1. **Q1:** Revenue & average stay analysis by vehicle type (`LEFT JOIN`, `GROUP BY`, `TIMESTAMPDIFF`)
-2. **Q2:** Real-time slot capacity & utilization status (`v_slot_utilization`, `CASE WHEN`)
-3. **Q3:** Peak entry hours analysis (`HOUR()`, `COUNT(DISTINCT)`)
-4. **Q4:** Daily revenue & weekday/weekend traffic trend (`DATE()`, `DAYNAME()`)
-5. **Q5:** Frequent / repeat customers for loyalty passes (4-table `JOIN`, `HAVING`)
-6. **Q6:** Traffic & revenue breakdown by BRTA registration area
-7. **Q7:** Revenue yield per allocated slot per category
-8. **Q8:** Live estimated receivable bill for currently parked vehicles (`v_active_parking`)
-9. **Q9:** Above-average stay duration sessions (scalar subquery)
-10. **Q10:** Zero-activity vehicle category audit
-
-**How to run them:** Open `http://localhost/phpmyadmin` -> select **`park_me`** -> open the **SQL** tab -> paste any query from `database/decision_making_queries.sql` -> click **Go**.
-
----
-
-## Application Flows & Business Rules
-
-### Admin Menu Flow
 ```text
-Login (Admin) -> Admin Main Menu
-                 ├── Create New User
-                 ├── Delete / Edit User
-                 ├── Manage Data Table (Search / Update / Clear)
-                 ├── Manage Parking Slot (Capacity & Relocation)
-                 ├── Edit Cash Values (Basic & Hourly Fees)
-                 ├── Change Admin Credentials
-                 └── Logout
+Admin Main Menu
+    |
+    v
+Edit Cash Values
 ```
-
-### User (Operator) Menu Flow
-```text
-Login (User)  -> User Main Menu
-                 ├── Vehicle Entry (Validate -> Allocate Slot -> Save -> Receipt)
-                 ├── Vehicle Out   (Search -> Calculate Bill -> Free Slot -> Receipt)
-                 └── Logout
-```
-
-### Record Update Lock Rules
-
-| Record State | Editable Fields | Locked Fields |
-| :--- | :--- | :--- |
-| **Checked-In (`Out Time = --`)** | Vehicle Type, Registration, In Time, Allocated Slot | Out Time, Bill |
-| **Checked-Out (`Out Time != --`)** | Vehicle Type, Registration, In Time, Out Time, Bill | Allocated Slot |
 
 ---
 
 ## Troubleshooting
 
 | Error Message | Cause & Fix |
-| :--- | :--- |
-| **No suitable driver found** | `mysql-connector-j-*.jar` is not attached to your IntelliJ module dependencies (see [Step 4](#step-4-add-mysql-connectorj-in-intellij-idea)). |
-| **Communications link failure** | XAMPP MySQL is not running or is using a port other than `3306`. Start MySQL in XAMPP Control Panel. |
-| **Unknown database 'park_me'** | You haven't imported `database/park_me_database.sql` in phpMyAdmin yet (see [Step 2](#step-2-start-xampp--import-the-database)). |
-| **Access denied for user 'root'** | Your local MySQL has a non-empty password. Update `DB_PASSWORD` in `DataStorage.java`. |
+|---|---|
+| **No suitable driver found** | `mysql-connector-j-*.jar` is not added to IntelliJ module dependencies (see Step 3). |
+| **Communications link failure** | XAMPP MySQL is stopped or running on a different port. Start MySQL in XAMPP Control Panel. |
+| **Unknown database 'park_me'** | `database/park_me_database.sql` has not been imported into phpMyAdmin yet (see Step 1). |
+| **Access denied for user 'root'** | Your local MySQL uses a non-empty password. Update `DB_PASSWORD` in `DataStorage.java`. |
 
 ---
 
-## Group Members & Contributions
+## Project Status
 
-**Team Name:** Anubis
+**Completed**
 
-| Name | Student ID | Contribution |
-| :--- | :--- | :--- |
-| **Indra Das** | 2024100000549 | Core system development, overall architecture, authentication, user management, entry/checkout logic, database & storage integration, Manage Data Table, record update functionality, and validation. |
-| **Shah Alam Khan Saad** | 2024100000539 | Parking slot management, vehicle-type slot allocation, capacity management, occupied/available slot handling, capacity reduction and vehicle relocation. |
-| **Sabrina Tabassum** | 2025000000292 | Parking fee/cash management, admin menu features, fee validation, and administrative system configuration. |
-| **Sanjida Hossain Anny** | 2024100000555 | Vehicle registration handling, area and initial selection, registration validation, and supporting Swing UI components/layouts. |
-| **Md Sefat Ullah** | 2024100000558 | Supporting Swing UI components, input/output screens, testing, bug checking, and documentation support. |
+Park.Me currently provides the full functionality of a Smart Parking Management System, including:
+
+- Authentication & XAMPP MySQL connection verification
+- User management
+- Vehicle entry
+- Vehicle checkout
+- Parking slot management
+- Parking fee management
+- Registration management
+- Persistent MySQL/MariaDB relational database storage (JDBC)
+- JTable-based record management
+- Exact record search
+- Repeated-match search
+- Record update
+- Clear All
+- Clear Unparked
+- Input validation
+
+---
+
+## Academic Project
+
+**Team Name:** Anubis  
+**Project Name:** Park.Me  
+**Project Type:** Smart Parking Management System  
+**Language:** Java  
+**GUI Framework:** Java Swing  
+**Database:** MySQL / MariaDB (XAMPP via JDBC)  
+**Platform:** Desktop Application
+
+Developed as a university Java OOP, GUI, and Database Management project.
