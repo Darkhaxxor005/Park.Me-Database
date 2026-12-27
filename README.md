@@ -110,7 +110,6 @@ Park.Me/
 │           └── UpdateParkingRecordPanel.java
 ├── database/
 │   ├── park_me_database.sql                 # 3NF schema, constraints, seed data & views
-│   └── decision_making_queries.sql          # 10 analytical SQL queries for reporting
 ├── lib/
 │   └── mysql-connector-j-*.jar              # MySQL JDBC Driver
 ├── .gitignore
